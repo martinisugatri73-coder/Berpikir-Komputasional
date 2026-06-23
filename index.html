@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab Maya: Perancangan Diagram Elektrik Terintegrasi</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Mengunci aspek rasio 16:9 dan mencegah scroll di layar penuh */
+    body {
+      overflow: hidden;
+      background-color: #0f172a; /* Slate 900 */
+      color: #f8fafc; /* Slate 50 */
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .aspect-16-9 {
+      aspect-ratio: 16 / 9;
+      max-height: 100vh;
+      max-width: 177.78vh; /* 16/9 dari tinggi */
+      margin: auto;
+    }
+    /* Kustomisasi scrollbar halus untuk bagian dalam tab jika diperlukan */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 3px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+    /* Animasi denyut lampu */
+    @keyframes glow {
+      0%, 100% { filter: drop-shadow(0 0 2px rgba(234, 179, 8, 0.5)); }
+      50% { filter: drop-shadow(0 0 15px rgba(234, 179, 8, 1)); }
+    }
+    .led-glow-yellow {
+      animation: glow 1.5s infinite;
+    }
+    @keyframes glow-red {
+      0%, 100% { filter: drop-shadow(0 0 2px rgba(239, 68, 68, 0.5)); }
+      50% { filter: drop-shadow(0 0 15px rgba(239, 68, 68, 1)); }
+    }
+    .led-glow-red {
+      animation: glow-red 1s infinite;
+    }
+    @keyframes glow-green {
+      0%, 100% { filter: drop-shadow(0 0 2px rgba(34, 197, 94, 0.5)); }
+      50% { filter: drop-shadow(0 0 15px rgba(34, 197, 94, 1)); }
+    }
+    .led-glow-green {
+      animation: glow-green 1.2s infinite;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center h-screen w-screen p-2 md:p-4 bg-slate-950">
+
+  <!-- Container Utama 16:9 -->
+  <div class="aspect-16-9 w-full h-full bg-slate-900 rounded-2xl border-2 border-slate-700 flex flex-col justify-between overflow-hidden shadow-2xl relative">
+    
+    <!-- -->
+    <!-- SPLASH SCREEN OVERLAY -->
+    <div id="splash-screen" class="absolute inset-0 bg-slate-950 z-50 flex flex-col items-center justify-center p-6 transition-all duration-700 ease-in-out">
+      <!-- Bingkai Gambar Custom App Icon -->
+      <div class="w-44 h-44 md:w-52 md:h-52 mb-6 rounded-2xl overflow-hidden shadow-2xl border-2 border-indigo-500/30 bg-slate-900 flex items-center justify-center relative">
+        <img 
+          src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi33ej4eI_XUTwYyGK-iyWkcoHuABm0nyDplbqSCH9AFPg4XAeWEShO_enLul2OHlXSoirem4nHsjbv9ZR27KKkPufuAOuofjxzHAYOwaS3FG7u1AJeDUn2HG2VOOyV7uF1OpyhDDSNVkTv4zhPa62MnG4m4a4ujwXiSSXuTfSXYWkbZYKM5j1qFnprqVWQ/s1024/my_custom_app_icon%20%281%29.png" 
+          alt="Ikon Aplikasi Lab Maya Robotika" 
+          class="w-full h-full object-cover"
+          onerror="this.onerror=null; this.src='https://placehold.co/200x200/4f46e5/ffffff?text=Robotika';"
+        />
+      </div>
+      
+      <!-- Judul Identitas Modul -->
+      <h1 class="text-xl md:text-2xl font-extrabold tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 text-center uppercase">
+        Lab Maya Robotika
+      </h1>
+      <p class="text-[10px] md:text-xs text-slate-500 tracking-wider font-semibold uppercase mt-1 mb-8">
+        Unit: Berpikir Komputasional — Fase D Kesetaraan Paket B
+      </p>
+
+      <!-- Progress Bar Loading Dinamis -->
+      <div id="loading-container" class="w-64 bg-slate-900 border border-slate-800 rounded-full h-3 overflow-hidden mb-2 relative">
+        <div id="loading-bar" class="bg-indigo-600 h-full w-0 transition-all duration-150 ease-out"></div>
+      </div>
+      <p id="loading-text" class="text-[10px] text-slate-500 font-mono mb-6">Inisialisasi modul sirkuit elektrik...</p>
+
+      <!-- Tombol Mulai (Muncul Setelah Loading Selesai) -->
+      <button id="btn-start" onclick="startApp()" class="hidden px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white rounded-xl font-bold text-xs tracking-wider shadow-lg shadow-indigo-900/40 active:scale-95 transition-all duration-300 animate-bounce flex items-center gap-2">
+        <i data-lucide="play" class="w-4 h-4 fill-white"></i>
+        <span>MULAI BELAJAR</span>
+      </button>
+    </div>
+
+    <!-- HEADER -->
+    <header class="bg-slate-800 border-b border-slate-700 px-6 py-3 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <!-- Logo Aplikasi Pojok Kiri Atas -->
+        <div class="w-10 h-10 rounded-lg overflow-hidden border border-indigo-500/30 shadow-md shadow-indigo-900/40 shrink-0">
+          <img 
+            src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi33ej4eI_XUTwYyGK-iyWkcoHuABm0nyDplbqSCH9AFPg4XAeWEShO_enLul2OHlXSoirem4nHsjbv9ZR27KKkPufuAOuofjxzHAYOwaS3FG7u1AJeDUn2HG2VOOyV7uF1OpyhDDSNVkTv4zhPa62MnG4m4a4ujwXiSSXuTfSXYWkbZYKM5j1qFnprqVWQ/s1024/my_custom_app_icon%20%281%29.png" 
+            alt="Logo Lab Maya Robotika" 
+            class="w-full h-full object-cover"
+            onerror="this.onerror=null; this.src='https://placehold.co/40x40/4f46e5/ffffff?text=Robot';"
+          />
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-wide text-indigo-100">LAB MAYA ROBOTIKA</h1>
+          <p class="text-xs text-slate-400">Unit: Berpikir Komputasional — Perancangan Diagram Elektrik Terintegrasi (Fase D)</p>
+        </div>
+      </div>
+      
+      <!-- Audio & Reset Controls -->
+      <div class="flex items-center gap-3">
+        <button id="btn-sound" onclick="toggleMute()" class="p-2 bg-slate-700 hover:bg-slate-600 active:scale-95 text-slate-200 rounded-lg transition-all flex items-center gap-1 text-xs" title="Atur Suara">
+          <i id="sound-icon" data-lucide="volume-2" class="w-4 h-4"></i>
+          <span>Suara</span>
+        </button>
+        <button onclick="resetApp()" class="p-2 bg-red-600/90 hover:bg-red-500 active:scale-95 text-white rounded-lg transition-all flex items-center gap-1.5 text-xs font-semibold shadow-md shadow-red-900/30" title="Atur Ulang Simulasi">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span>Reset</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- KONTEN UTAMA (Sistem Tab) -->
+    <main class="flex-grow flex overflow-hidden relative">
+      
+      <!-- NAVIGASI TAB KIRI -->
+      <nav class="w-48 bg-slate-850 border-r border-slate-800 p-3 flex flex-col gap-2 shrink-0">
+        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider px-2 mb-1">Menu Utama</span>
+        
+        <button id="tab-teori" onclick="switchTab('teori')" class="tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span>Teori Dasar</span>
+        </button>
+
+        <button id="tab-prosedur" onclick="switchTab('prosedur')" class="tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+          <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          <span>Prosedur</span>
+        </button>
+
+        <button id="tab-simulasi" onclick="switchTab('simulasi')" class="tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+          <i data-lucide="play-circle" class="w-4 h-4"></i>
+          <span>Simulasi Lab</span>
+        </button>
+
+        <button id="tab-lkpd" onclick="switchTab('lkpd')" class="tab-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all text-slate-400 hover:bg-slate-800 hover:text-slate-200">
+          <i data-lucide="file-check" class="w-4 h-4"></i>
+          <span>Tantangan (LKPD)</span>
+        </button>
+
+        <div class="mt-auto border-t border-slate-800 pt-2">
+          <button id="tab-pengembang" onclick="switchTab('pengembang')" class="tab-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs font-medium transition-all text-slate-500 hover:bg-slate-800 hover:text-slate-300">
+            <i data-lucide="user" class="w-3.5 h-3.5"></i>
+            <span>Pengembang</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- LAYOUT PANEL KONTEN -->
+      <div class="flex-grow h-full overflow-hidden relative bg-slate-900">
+        
+        <!-- ================= TAB 1: TEORI ================= -->
+        <section id="content-teori" class="tab-content hidden h-full p-6 overflow-y-auto custom-scroll">
+          <div class="max-w-4xl mx-auto space-y-6">
+            <div class="flex items-center gap-3 border-b border-slate-800 pb-3">
+              <i data-lucide="book-open" class="w-6 h-6 text-indigo-400"></i>
+              <h2 class="text-xl font-bold text-slate-100">Berpikir Komputasional & Diagram Elektrik</h2>
+            </div>
+            
+            <p class="text-slate-300 text-sm leading-relaxed">
+              Halo perancang robot masa depan! Di subunit ini, kita akan mempelajari bagaimana merancang <strong>Diagram Elektrik Terintegrasi</strong> menggunakan prinsip <strong>Berpikir Komputasional</strong> (<em>Computational Thinking</em>). 
+            </p>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div class="bg-slate-800/50 p-4 rounded-xl border border-slate-700/60">
+                <h3 class="text-indigo-400 font-semibold text-sm mb-2 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-indigo-500"></span> Dekomposisi & Pengenalan Pola
+                </h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  Dalam membuat sistem robotika (seperti lampu otomatis atau alarm pintar), kita memecah masalah besar menjadi bagian kecil: 
+                  <strong>Input</strong> (Sensor/Saklar), <strong>Proses</strong> (Mikrokontroler/Kabel Pintar), dan <strong>Output</strong> (LED/Buzzer). Kita mengenali pola aliran arus dari kutub positif ke negatif.
+                </p>
+              </div>
+
+              <div class="bg-slate-800/50 p-4 rounded-xl border border-slate-700/60">
+                <h3 class="text-emerald-400 font-semibold text-sm mb-2 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Abstraksi & Algoritma
+                </h3>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  Kita menyederhanakan rangkaian nyata menjadi simbol diagram yang mudah dipahami (<strong>Abstraksi</strong>). Selanjutnya, kita menyusun urutan logis (<strong>Algoritma</strong>) penyambungan kabel agar sistem bekerja aman tanpa adanya hubungan pendek (<em>korsleting</em>).
+                </p>
+              </div>
+            </div>
+
+            <!-- Komponen Pengenal -->
+            <div class="bg-slate-800/30 p-4 rounded-xl border border-slate-800">
+              <h3 class="text-slate-200 font-semibold text-sm mb-3">Mengenal Komponen Utama:</h3>
+              <div class="grid grid-cols-4 gap-3 text-center">
+                <div class="p-3 bg-slate-900 rounded-lg border border-slate-800">
+                  <div class="w-10 h-10 mx-auto mb-2 bg-amber-500/10 text-amber-500 rounded flex items-center justify-center">
+                    <i data-lucide="zap" class="w-6 h-6"></i>
+                  </div>
+                  <h4 class="text-xs font-bold text-slate-200">Baterai (9V)</h4>
+                  <p class="text-[10px] text-slate-400 mt-1">Sumber energi utama listrik searah (DC).</p>
+                </div>
+
+                <div class="p-3 bg-slate-900 rounded-lg border border-slate-800">
+                  <div class="w-10 h-10 mx-auto mb-2 bg-blue-500/10 text-blue-500 rounded flex items-center justify-center">
+                    <i data-lucide="toggle-left" class="w-6 h-6"></i>
+                  </div>
+                  <h4 class="text-xs font-bold text-slate-200">Saklar (Switch)</h4>
+                  <p class="text-[10px] text-slate-400 mt-1">Gerbang kontrol pemutus & penyambung aliran arus.</p>
+                </div>
+
+                <div class="p-3 bg-slate-900 rounded-lg border border-slate-800">
+                  <div class="w-10 h-10 mx-auto mb-2 bg-yellow-500/10 text-yellow-500 rounded flex items-center justify-center">
+                    <i data-lucide="lightbulb" class="w-6 h-6"></i>
+                  </div>
+                  <h4 class="text-xs font-bold text-slate-200">LED / Lampu</h4>
+                  <p class="text-[10px] text-slate-400 mt-1">Mengubah energi listrik menjadi cahaya.</p>
+                </div>
+
+                <div class="p-3 bg-slate-900 rounded-lg border border-slate-800">
+                  <div class="w-10 h-10 mx-auto mb-2 bg-red-500/10 text-red-500 rounded flex items-center justify-center">
+                    <i data-lucide="volume-2" class="w-6 h-6"></i>
+                  </div>
+                  <h4 class="text-xs font-bold text-slate-200">Buzzer (Alarm)</h4>
+                  <p class="text-[10px] text-slate-400 mt-1">Mengubah energi listrik menjadi suara peringatan.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pesan Belajar -->
+            <div class="flex items-center gap-3 bg-indigo-950/40 border border-indigo-800/50 p-3.5 rounded-xl">
+              <i data-lucide="info" class="w-5 h-5 text-indigo-400 shrink-0"></i>
+              <p class="text-xs text-indigo-200">
+                <strong>Tips Kunci Keselamatan:</strong> Arus mengalir dari kutub positif (+) ke kutub negatif (-) melewati beban (LED/Buzzer). Jika kutub (+) langsung dihubungkan ke (-) tanpa beban, maka akan terjadi <strong>korsleting</strong> yang berbahaya!
+              </p>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ================= TAB 2: PROSEDUR ================= -->
+        <section id="content-prosedur" class="tab-content hidden h-full p-6 overflow-y-auto custom-scroll">
+          <div class="max-w-4xl mx-auto space-y-6">
+            <div class="flex items-center gap-3 border-b border-slate-800 pb-3">
+              <i data-lucide="clipboard-list" class="w-6 h-6 text-indigo-400"></i>
+              <h2 class="text-xl font-bold text-slate-100">Panduan Mengoperasikan Lab Maya</h2>
+            </div>
+
+            <p class="text-slate-300 text-sm">
+              Ikuti petunjuk langkah demi langkah di bawah ini untuk merancang diagram sirkuit elektrik Anda dengan benar:
+            </p>
+
+            <div class="space-y-4">
+              <!-- Langkah 1 -->
+              <div class="flex gap-4 items-start bg-slate-800/40 p-4 rounded-xl border border-slate-800">
+                <span class="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center text-xs shrink-0">1</span>
+                <div>
+                  <h3 class="text-sm font-semibold text-slate-100">Pilih Mode Belajar & Studi Kasus</h3>
+                  <p class="text-xs text-slate-400 mt-1">Masuk ke tab <strong>Simulasi Lab</strong>. Di sana, Anda dapat merancang sirkuit secara bebas atau memilih skenario panduan di panel kanan.</p>
+                </div>
+              </div>
+
+              <!-- Langkah 2 -->
+              <div class="flex gap-4 items-start bg-slate-800/40 p-4 rounded-xl border border-slate-800">
+                <span class="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center text-xs shrink-0">2</span>
+                <div>
+                  <h3 class="text-sm font-semibold text-slate-100">Hubungkan Titik Terminal (Pin)</h3>
+                  <p class="text-xs text-slate-400 mt-1">Klik salah satu terminal bulat berwarna hijau di sirkuit untuk memilihnya. Lalu, klik terminal target untuk memasang kabel penghubung. Garis berwarna akan otomatis terbentuk sesuai fungsi kabel.</p>
+                </div>
+              </div>
+
+              <!-- Langkah 3 -->
+              <div class="flex gap-4 items-start bg-slate-800/40 p-4 rounded-xl border border-slate-800">
+                <span class="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center text-xs shrink-0">3</span>
+                <div>
+                  <h3 class="text-sm font-semibold text-slate-100">Aktifkan Saklar & Uji Coba</h3>
+                  <p class="text-xs text-slate-400 mt-1">Setelah semua kabel terhubung dengan benar, klik saklar (Switch) untuk menyalakan atau mematikan sistem. Perhatikan apakah lampu menyala atau alarm berbunyi!</p>
+                </div>
+              </div>
+
+              <!-- Langkah 4 -->
+              <div class="flex gap-4 items-start bg-slate-800/40 p-4 rounded-xl border border-slate-800">
+                <span class="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center text-xs shrink-0">4</span>
+                <div>
+                  <h3 class="text-sm font-semibold text-slate-100">Mengulang Jika Ada Kesalahan (Reset)</h3>
+                  <p class="text-xs text-slate-400 mt-1">Jika sirkuit korsleting atau Anda ingin memasang ulang kabel dari awal, cukup klik tombol <strong>Hapus Kabel</strong> di panel simulasi atau tombol <strong>Reset</strong> di pojok kanan atas.</p>
+                </div>
+              </div>
+            </div>
+            
+            <div class="bg-indigo-950/20 border border-indigo-500/20 p-4 rounded-xl text-center">
+              <p class="text-xs text-indigo-300">💡 Siap untuk mencoba? Silakan klik tab <strong>Simulasi Lab</strong> di sebelah kiri untuk mulai merancang!</p>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ================= TAB 3: SIMULASI ================= -->
+        <section id="content-simulasi" class="tab-content hidden h-full flex flex-col p-4 relative overflow-hidden">
+          
+          <div class="grid grid-cols-12 gap-4 h-full">
+            
+            <!-- Area Skema & Rangkaian (Kiri - 8/12) -->
+            <div class="col-span-8 bg-slate-950 rounded-xl border border-slate-800 flex flex-col justify-between relative p-4 h-full overflow-hidden">
+              
+              <!-- Indikator Rangkaian & Tombol Cepat -->
+              <div class="flex justify-between items-center z-10">
+                <div class="flex items-center gap-2">
+                  <span class="flex h-2 w-2 relative">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                  </span>
+                  <span class="text-[11px] font-bold text-slate-400 tracking-wider uppercase">Papan Kerja Rangkaian</span>
+                </div>
+                
+                <div class="flex gap-2">
+                  <button onclick="clearConnections()" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded text-[11px] font-medium transition-all flex items-center gap-1">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5 text-red-400"></i>
+                    Hapus Kabel
+                  </button>
+                </div>
+              </div>
+
+              <!-- Kanvas Visual Interaktif Diagram Rangkaian -->
+              <div class="relative flex-grow flex items-center justify-center my-2">
+                <!-- SVG Grid & Kabel -->
+                <svg id="sirkuit-svg" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+                
+                <!-- Elemen Rangkaian Terintegrasi -->
+                <div class="grid grid-cols-3 gap-x-8 gap-y-4 w-full px-6 py-2">
+                  
+                  <!-- BATERAI (9V) -->
+                  <div class="bg-slate-900 border border-slate-800 p-3 rounded-lg flex flex-col items-center justify-between h-36 relative shadow-inner">
+                    <span class="text-[10px] text-indigo-400 font-bold uppercase tracking-wider">Catu Daya</span>
+                    <!-- Grafis Baterai -->
+                    <div class="w-12 h-16 bg-slate-800 border-2 border-slate-700 rounded-md flex flex-col justify-between p-1 relative mt-1">
+                      <div class="flex justify-around -mt-2">
+                        <div class="w-3 h-2 bg-slate-600 rounded-t"></div>
+                        <div class="w-3 h-2 bg-slate-600 rounded-t"></div>
+                      </div>
+                      <div class="text-center text-[10px] font-bold text-slate-400">9V</div>
+                      <div class="bg-indigo-900/40 text-[9px] text-indigo-300 rounded text-center py-0.5 font-bold">BATTERY</div>
+                    </div>
+                    <!-- Terminal Pin -->
+                    <div class="flex justify-around w-full mt-2">
+                      <!-- Positif -->
+                      <div class="flex flex-col items-center">
+                        <span class="text-[9px] font-bold text-red-500">+ (Pos)</span>
+                        <button id="pin-bat-pos" onclick="selectPin('bat-pos')" class="pin-btn w-5 h-5 rounded-full bg-emerald-500 border-2 border-white hover:bg-emerald-400 active:scale-90 transition-all shadow-md mt-0.5" title="Terminal Baterai Positif"></button>
+                      </div>
+                      <!-- Negatif -->
+                      <div class="flex flex-col items-center">
+                        <span class="text-[9px] font-bold text-blue-400">- (Neg)</span>
+                        <button id="pin-bat-neg" onclick="selectPin('bat-neg')" class="pin-btn w-5 h-5 rounded-full bg-emerald-500 border-2 border-white hover:bg-emerald-400 active:scale-90 transition-all shadow-md mt-0.5" title="Terminal Baterai Negatif"></button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- SAKLAR / SWITCH -->
+                  <div class="bg-slate-900 border border-slate-800 p-3 rounded-lg flex flex-col items-center justify-between h-36 relative shadow-inner">
+                    <span class="text-[10px] text-indigo-400 font-bold uppercase tracking-wider">Gerbang Kontrol</span>
+                    <!-- Tombol Fisik Saklar -->
+                    <button id="switch-physical" onclick="toggleSwitch()" class="w-16 h-10 bg-slate-800 hover:bg-slate-750 border-2 border-slate-700 rounded-lg flex items-center justify-center transition-all p-1 mt-1 shadow-md active:scale-95">
+                      <div id="switch-lever" class="w-6 h-7 bg-slate-600 border border-slate-500 rounded flex flex-col justify-between py-1 transition-all transform translate-x-[-10px]">
+                        <div class="w-3 h-1 bg-red-500 mx-auto rounded-full"></div>
+                        <span class="text-[8px] font-bold text-slate-300">OFF</span>
+                      </div>
+                    </button>
+                    <!-- Terminal Pin -->
+                    <div class="flex justify-around w-full mt-2">
+                      <!-- Terminal Masuk -->
+                      <div class="flex flex-col items-center">
+                        <span class="text-[9px] font-bold text-slate-300">Kiri (A)</span>
+                        <button id="pin-sw-a" onclick="selectPin('sw-a')" class="pin-btn w-5 h-5 rounded-full bg-emerald-500 border-2 border-white hover:bg-emerald-400 active:scale-90 transition-all shadow-md mt-0.5" title="Terminal Saklar Kiri"></button>
+                      </div>
+                      <!-- Terminal Keluar -->
+                      <div class="flex flex-col items-center">
+                        <span class="text-[9px] font-bold text-slate-300">Kanan (B)</span>
+                        <button id="pin-sw-b" onclick="selectPin('sw-b')" class="pin-btn w-5 h-5 rounded-full bg-emerald-500 border-2 border-white hover:bg-emerald-400 active:scale-90 transition-all shadow-md mt-0.5" title="Terminal Saklar Kanan"></button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- BEBAN: LED & BUZZER -->
+                  <div class="bg-slate-900 border border-slate-800 p-3 rounded-lg flex flex-col items-center justify-between h-36 relative shadow-inner">
+                    <span class="text-[10px] text-indigo-400 font-bold uppercase tracking-wider">Output / Beban</span>
+                    
+                    <div class="flex justify-around w-full mt-1">
+                      <!-- Lampu LED -->
+                      <div class="flex flex-col items-center">
+                        <div id="led-bulb" class="w-8 h-8 rounded-full bg-slate-700 border-2 border-slate-600 flex items-center justify-center transition-all">
+                          <i data-lucide="lightbulb" class="w-4 h-4 text-slate-500 transition-all" id="led-icon"></i>
+                        </div>
+                        <span class="text-[8px] font-bold text-slate-400 mt-1">LED Merah</span>
+                        <div class="flex gap-2 mt-1">
+                          <div class="flex flex-col items-center">
+                            <span class="text-[7px] text-red-500 font-bold">Anod(+)</span>
+                            <button id="pin-led-pos" onclick="selectPin('led-pos')" class="pin-btn w-4 h-4 rounded-full bg-emerald-500 border-2 border-white hover:bg-emerald-400 transition-all" title="Anoda LED (+)"></button>
+                          </div>
+                          <div class="flex flex-col items-center">
+                            <span class="text-[7px] text-blue-400 font-bold">Kat(-)</span>
+                            <button id="pin-led-neg" onclick="selectPin('led-neg')" class="pin-btn w-4 h-4 rounded-full bg-emerald-500 border-2 border-white hover:bg-emerald-400 transition-all" title="Katoda LED (-)"></button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Buzzer (Alarm) -->
+                      <div class="flex flex-col items-center">
+                        <div id="buzzer-body" class="w-8 h-8 rounded-full bg-slate-850 border-2 border-slate-700 flex items-center justify-center transition-all relative">
+                          <i data-lucide="volume-2" class="w-4 h-4 text-slate-500" id="buzzer-icon"></i>
+                          <!-- Efek Suara Animasi Wave -->
+                          <div id="sound-waves" class="hidden absolute inset-0 rounded-full border-2 border-red-500 animate-ping opacity-60"></div>
+                        </div>
+                        <span class="text-[8px] font-bold text-slate-400 mt-1">Buzzer (Alarm)</span>
+                        <div class="flex gap-2 mt-1">
+                          <div class="flex flex-col items-center">
+                            <span class="text-[7px] text-red-500 font-bold">Pos(+)</span>
+                            <button id="pin-buz-pos" onclick="selectPin('buz-pos')" class="pin-btn w-4 h-4 rounded-full bg-emerald-500 border-2 border-white hover:bg-emerald-400 transition-all" title="Positif Buzzer (+)"></button>
+                          </div>
+                          <div class="flex flex-col items-center">
+                            <span class="text-[7px] text-blue-400 font-bold">Neg(-)</span>
+                            <button id="pin-buz-neg" onclick="selectPin('buz-neg')" class="pin-btn w-4 h-4 rounded-full bg-emerald-500 border-2 border-white hover:bg-emerald-400 transition-all" title="Negatif Buzzer (-)"></button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- Indikator Status & Log Sirkuit -->
+              <div class="bg-slate-900 border border-slate-800 p-2.5 rounded-lg flex items-center justify-between z-10">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold text-slate-300">Status Sirkuit:</span>
+                  <div id="circuit-status-badge" class="px-2.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400 flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+                    <span>Kosong</span>
+                  </div>
+                </div>
+                <div id="circuit-hint" class="text-[11px] text-slate-400 max-w-md text-right truncate">
+                  Sambungkan terminal hijau untuk membentuk rangkaian listrik.
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Panel Samping: Skenario & Misi (Kanan - 4/12) -->
+            <div class="col-span-4 bg-slate-850 rounded-xl border border-slate-800 p-4 flex flex-col justify-between h-full overflow-y-auto custom-scroll">
+              <div>
+                <div class="flex items-center gap-2 border-b border-slate-800 pb-2 mb-3">
+                  <i data-lucide="award" class="w-5 h-5 text-indigo-400"></i>
+                  <h3 class="text-sm font-bold text-slate-200">Skenario Berpikir Komputasional</h3>
+                </div>
+                
+                <p class="text-[11px] text-slate-400 mb-3">Pilih misi perancangan di bawah ini untuk belajar memecahkan masalah sirkuit robot secara bertahap:</p>
+                
+                <!-- Daftar Misi Rangkaian -->
+                <div class="space-y-2">
+                  
+                  <!-- Skenario 1 -->
+                  <button onclick="loadScenario(1)" id="scen-btn-1" class="scen-btn w-full p-2.5 rounded-lg bg-indigo-950/40 hover:bg-indigo-900/30 border border-indigo-900/50 text-left transition-all flex items-start gap-2">
+                    <div class="w-5 h-5 rounded-full bg-indigo-900 text-[10px] font-bold text-indigo-300 flex items-center justify-center shrink-0 mt-0.5">1</div>
+                    <div>
+                      <h4 class="text-xs font-bold text-indigo-200">Misi Lampu Senter Sederhana</h4>
+                      <p class="text-[10px] text-indigo-300/80 mt-0.5 leading-snug">Rancang lampu sirkuit tertutup menggunakan Baterai, Saklar, dan LED.</p>
+                    </div>
+                  </button>
+
+                  <!-- Skenario 2 -->
+                  <button onclick="loadScenario(2)" id="scen-btn-2" class="scen-btn w-full p-2.5 rounded-lg bg-slate-800/40 hover:bg-slate-800/60 border border-slate-800 text-left transition-all flex items-start gap-2">
+                    <div class="w-5 h-5 rounded-full bg-slate-700 text-[10px] font-bold text-slate-400 flex items-center justify-center shrink-0 mt-0.5">2</div>
+                    <div>
+                      <h4 class="text-xs font-bold text-slate-300">Misi Alarm Keamanan Aktif</h4>
+                      <p class="text-[10px] text-slate-400 mt-0.5 leading-snug">Rancang alarm bunyi peringatan menggunakan Baterai, Saklar, dan Buzzer.</p>
+                    </div>
+                  </button>
+
+                  <!-- Skenario 3 -->
+                  <button onclick="loadScenario(3)" id="scen-btn-3" class="scen-btn w-full p-2.5 rounded-lg bg-slate-800/40 hover:bg-slate-800/60 border border-slate-800 text-left transition-all flex items-start gap-2">
+                    <div class="w-5 h-5 rounded-full bg-slate-700 text-[10px] font-bold text-slate-400 flex items-center justify-center shrink-0 mt-0.5">3</div>
+                    <div>
+                      <h4 class="text-xs font-bold text-slate-300">Sistem Terintegrasi Lampu & Alarm</h4>
+                      <p class="text-[10px] text-slate-400 mt-0.5 leading-snug">Hubungkan Baterai & Saklar agar menyalakan LED serta Buzzer secara serentak.</p>
+                    </div>
+                  </button>
+
+                </div>
+              </div>
+
+              <!-- Petunjuk Berpikir Komputasional / Refleksi -->
+              <div class="bg-indigo-950/25 border border-indigo-900/50 p-3 rounded-lg mt-3">
+                <h4 class="text-[11px] font-bold text-indigo-400 uppercase tracking-wide mb-1 flex items-center gap-1">
+                  <i data-lucide="brain" class="w-3.5 h-3.5"></i>
+                  Strategi Berpikir Komputasional
+                </h4>
+                <div id="ct-guide-box" class="text-[10px] text-slate-300 leading-relaxed">
+                  <strong>Pola Aliran Listrik:</strong> Arus harus mengalir dalam lintasan tertutup dari baterai (+) menuju terminal sirkuit lalu ke beban dan kembali ke baterai (-).
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- ================= TAB 4: LKPD ================= -->
+        <section id="content-lkpd" class="tab-content hidden h-full p-6 overflow-y-auto custom-scroll">
+          <div class="max-w-4xl mx-auto space-y-6">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div class="flex items-center gap-3">
+                <i data-lucide="file-check" class="w-6 h-6 text-indigo-400"></i>
+                <h2 class="text-xl font-bold text-slate-100">Lembar Kerja Peserta Didik (LKPD) Interaktif</h2>
+              </div>
+              <span class="text-xs bg-slate-800 text-slate-400 px-3 py-1 rounded-full font-semibold">Berpikir Komputasional</span>
+            </div>
+
+            <p class="text-slate-300 text-sm">
+              Kerjakan kuis tantangan di bawah ini untuk menguji kemampuan pemahaman Anda mengenai Diagram Elektrik Terintegrasi!
+            </p>
+
+            <form id="lkpd-form" onsubmit="evaluateLKPD(event)" class="space-y-6">
+              
+              <!-- Soal 1 -->
+              <div class="bg-slate-800/30 p-4 rounded-xl border border-slate-800 space-y-3">
+                <div class="flex items-start gap-2">
+                  <span class="text-xs bg-indigo-900 text-indigo-300 font-bold px-2 py-0.5 rounded mt-0.5">Soal 1</span>
+                  <p class="text-xs font-bold text-slate-200">
+                    Ketika merancang diagram elektrik, Anda menyederhanakan kabel sirkuit asli dengan garis lurus berwarna-warni tanpa menggambar kabel yang melilit. Langkah berpikir komputasional apa yang sedang Anda terapkan?
+                  </p>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs pl-8">
+                  <label class="flex items-center gap-2 p-2 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer border border-slate-800">
+                    <input type="radio" name="q1" value="A" class="accent-indigo-500">
+                    <span>A. Dekomposisi</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer border border-slate-800">
+                    <input type="radio" name="q1" value="B" class="accent-indigo-500">
+                    <span>B. Abstraksi</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer border border-slate-800">
+                    <input type="radio" name="q1" value="C" class="accent-indigo-500">
+                    <span>C. Pengenalan Pola</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer border border-slate-800">
+                    <input type="radio" name="q1" value="D" class="accent-indigo-500">
+                    <span>D. Algoritma</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Soal 2 -->
+              <div class="bg-slate-800/30 p-4 rounded-xl border border-slate-800 space-y-3">
+                <div class="flex items-start gap-2">
+                  <span class="text-xs bg-indigo-900 text-indigo-300 font-bold px-2 py-0.5 rounded mt-0.5">Soal 2</span>
+                  <p class="text-xs font-bold text-slate-200">
+                    Apa konsekuensi berbahaya jika Anda menyambungkan terminal positif (+) baterai langsung ke terminal negatif (-) tanpa melewati komponen beban seperti LED atau Buzzer?
+                  </p>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs pl-8">
+                  <label class="flex items-center gap-2 p-2 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer border border-slate-800">
+                    <input type="radio" name="q2" value="A" class="accent-indigo-500">
+                    <span>A. Lampu LED akan bersinar lebih terang</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer border border-slate-800">
+                    <input type="radio" name="q2" value="B" class="accent-indigo-500">
+                    <span>B. Sirkuit tidak mengonsumsi daya baterai</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer border border-slate-800">
+                    <input type="radio" name="q2" value="C" class="accent-indigo-500">
+                    <span>C. Hubungan pendek (korsleting) & kerusakan sirkuit</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer border border-slate-800">
+                    <input type="radio" name="q2" value="D" class="accent-indigo-500">
+                    <span>D. Saklar otomatis mati secara terprogram</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Soal 3 -->
+              <div class="bg-slate-800/30 p-4 rounded-xl border border-slate-800 space-y-3">
+                <div class="flex items-start gap-2">
+                  <span class="text-xs bg-indigo-900 text-indigo-300 font-bold px-2 py-0.5 rounded mt-0.5">Soal 3</span>
+                  <p class="text-xs font-bold text-slate-200">
+                    Bagaimanakah urutan pemasangan sirkuit saklar yang benar untuk mengendalikan LED dengan aman?
+                  </p>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs pl-8">
+                  <label class="flex items-center gap-2 p-2 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer border border-slate-800">
+                    <input type="radio" name="q3" value="A" class="accent-indigo-500">
+                    <span>A. Bat(+) &rarr; Saklar(Kiri), Saklar(Kanan) &rarr; LED(+), LED(-) &rarr; Bat(-)</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer border border-slate-800">
+                    <input type="radio" name="q3" value="B" class="accent-indigo-500">
+                    <span>B. Bat(+) &rarr; LED(-), LED(+) &rarr; Saklar(Kiri), Saklar(Kanan) &rarr; Bat(-)</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer border border-slate-800">
+                    <input type="radio" name="q3" value="C" class="accent-indigo-500">
+                    <span>C. Bat(+) &rarr; Bat(-), LED(+) &rarr; Saklar(Kiri)</span>
+                  </label>
+                  <label class="flex items-center gap-2 p-2 bg-slate-900 hover:bg-slate-800 rounded cursor-pointer border border-slate-800">
+                    <input type="radio" name="q3" value="D" class="accent-indigo-500">
+                    <span>D. Saklar(Kiri) &rarr; Saklar(Kanan), LED(+) &rarr; LED(-)</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Tombol Cek Nilai -->
+              <div class="flex items-center justify-between pt-2">
+                <button type="submit" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-bold text-sm shadow-md shadow-indigo-900/30 active:scale-95 transition-all">
+                  Kirim & Cek Hasil Kuis
+                </button>
+                <div id="lkpd-result" class="hidden text-sm font-bold px-4 py-2 rounded-lg"></div>
+              </div>
+            </form>
+          </div>
+        </section>
+
+
+        <!-- ================= TAB 5: PENGEMBANG ================= -->
+        <section id="content-pengembang" class="tab-content hidden h-full p-6 overflow-y-auto custom-scroll">
+          <div class="max-w-2xl mx-auto space-y-6">
+            <div class="flex items-center gap-3 border-b border-slate-800 pb-3">
+              <i data-lucide="user" class="w-6 h-6 text-indigo-400"></i>
+              <h2 class="text-xl font-bold text-slate-100">Profil Pengembang</h2>
+            </div>
+
+            <!-- Kartu Profil -->
+            <div class="bg-slate-800/40 p-6 rounded-xl border border-slate-700/60 flex items-center gap-6">
+              <div class="w-24 h-24 rounded-full overflow-hidden border-2 border-indigo-500 shadow-lg shrink-0 bg-slate-700 flex items-center justify-center">
+                <img 
+                  src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgT1ugY_MH-HCJsebjRfXCGyZxw68s3_2Rgcf4Bm6Vm565DKCZyFY09dfZhpGDNIVAk6uE3-qu19JRPjUTP0pZanAZLBsDkAjO3VhquwWtiINrSTRYepzSVCaRH88NO3dlnfmViU4U5SqMaFdk6xQhXjlmquaEwsoaY_uEjZ-CJ8gEt6JMu7Ho5EId32Hg2/s472/Foto%20martini%20S.jpg" 
+                  alt="Foto Martini Sugatri,S.Sos" 
+                  class="w-full h-full object-cover object-top"
+                  onerror="this.onerror=null; this.src='https://placehold.co/96x96/4f46e5/ffffff?text=MS';"
+                />
+              </div>
+              <div class="space-y-2">
+                <h3 class="text-lg font-bold text-slate-100">Martini Sugatri,S.Sos</h3>
+                <p class="text-xs text-indigo-400 font-semibold uppercase tracking-wider">Pengembang Modul & Media Pembelajaran Paket B</p>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                  Aplikasi ini dikembangkan untuk memudahkan proses pembelajaran mandiri siswa Kesetaraan Paket B (Fase D) dalam mempraktikkan keterampilan perancangan sirkuit berbasis Berpikir Komputasional tanpa risiko fisik (bebas bahaya korsleting nyata).
+                </p>
+              </div>
+            </div>
+
+            <!-- Info Desain & Fitur -->
+            <div class="grid grid-cols-2 gap-4 text-xs">
+              <div class="bg-slate-800/30 p-4 rounded-xl border border-slate-800 space-y-2">
+                <h4 class="font-bold text-slate-200">Aspek Integrasi Edukasi</h4>
+                <ul class="list-disc pl-4 space-y-1 text-slate-400">
+                  <li><strong>Latihan Dekomposisi:</strong> Merakit komponen per bagian.</li>
+                  <li><strong>Latihan Algoritma:</strong> Jalur urutan kabel sirkuit.</li>
+                  <li><strong>LKPD Mandiri:</strong> Kuis berbasis format digital.</li>
+                </ul>
+              </div>
+
+              <div class="bg-slate-800/30 p-4 rounded-xl border border-slate-800 space-y-2">
+                <h4 class="font-bold text-slate-200">Teknologi Aplikasi</h4>
+                <ul class="list-disc pl-4 space-y-1 text-slate-400">
+                  <li>Tailwind CSS untuk tampilan antarmuka interaktif.</li>
+                  <li>Web Audio API untuk audio generator mandiri tanpa aset luar.</li>
+                  <li>Render sirkuit dinamis menggunakan elemen SVG garis.</li>
+                </ul>
+              </div>
+            </div>
+            
+            <p class="text-center text-[10px] text-slate-500">© 2026 Lab Maya Interaktif Keterampilan Robotika. Hak Cipta Dilindungi.</p>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- FOOTER INFORMASI -->
+    <footer class="bg-slate-950 border-t border-slate-800 px-6 py-2.5 flex items-center justify-between shrink-0 text-xs">
+      <div class="flex items-center gap-2 text-slate-400">
+        <i data-lucide="info" class="w-4 h-4 text-indigo-400"></i>
+        <span>Gunakan menu navigasi kiri untuk berpindah tab. Selesaikan seluruh misi di Simulasi Lab!</span>
+      </div>
+      <div class="text-slate-500 font-mono text-[10px]">
+        Status: Aktif | Mode: Kesetaraan Paket B
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- JS KONTROL UTAMA -->
+  <script>
+    // Inisialisasi Audio Context untuk efek suara mandiri (tanpa file eksternal)
+    let audioCtx = null;
+    let isMuted = false;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    // Pembuat suara beep instan
+    function playSound(type) {
+      if (isMuted) return;
+      initAudio();
+      if (!audioCtx) return;
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      const now = audioCtx.currentTime;
+
+      if (type === 'click') {
+        osc.frequency.setValueAtTime(600, now);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      } else if (type === 'success') {
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(880, now + 0.1);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } else if (type === 'error') {
+        osc.frequency.setValueAtTime(150, now);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } else if (type === 'switch') {
+        osc.frequency.setValueAtTime(300, now);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } else if (type === 'buzzer') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+        osc.start(now);
+        osc.stop(now + 0.5);
+      } else if (type === 'intro') {
+        // Nada sci-fi naik perlahan saat loading selesai
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(200, now);
+        osc.frequency.exponentialRampToValueAtTime(800, now + 0.4);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        osc.start(now);
+        osc.stop(now + 0.5);
+      } else if (type === 'tick') {
+        // Detak loading konstan
+        osc.frequency.setValueAtTime(900, now);
+        gain.gain.setValueAtTime(0.03, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.start(now);
+        osc.stop(now + 0.05);
+      }
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      const icon = document.getElementById('sound-icon');
+      if (isMuted) {
+        icon.setAttribute('data-lucide', 'volume-x');
+      } else {
+        icon.setAttribute('data-lucide', 'volume-2');
+      }
+      lucide.createIcons();
+      playSound('click');
+    }
+
+    // FUNGSI ANIMASI LOADING SPLASH SCREEN
+    function runSplashLoader() {
+      let progress = 0;
+      const bar = document.getElementById('loading-bar');
+      const text = document.getElementById('loading-text');
+      const btn = document.getElementById('btn-start');
+      const container = document.getElementById('loading-container');
+
+      const interval = setInterval(() => {
+        // Tambah loading secara acak
+        progress += Math.floor(Math.random() * 12) + 6;
+        if (progress >= 100) {
+          progress = 100;
+          clearInterval(interval);
+          bar.style.width = '100%';
+          text.innerText = 'Semua modul siap dijalankan!';
+          
+          // Efek visual & transisi tombol mulai muncul
+          setTimeout(() => {
+            container.classList.add('hidden');
+            text.classList.add('hidden');
+            btn.classList.remove('hidden');
+            playSound('intro'); // Nada sci-fi sukses
+          }, 300);
+        } else {
+          bar.style.width = progress + '%';
+          text.innerText = `Menghubungkan komponen mikrokontroler... ${progress}%`;
+          if (progress % 20 === 0) {
+            playSound('tick'); // Bunyi loading halus
+          }
+        }
+      }, 120);
+    }
+
+    // MEMULAI APLIKASI UTAMA (Setelah Tombol Mulai Ditekan)
+    function startApp() {
+      // Inisialisasi audio secara resmi dengan tindakan pengguna
+      initAudio();
+      playSound('success');
+
+      const splash = document.getElementById('splash-screen');
+      // Transisi slide up & fade out splash screen
+      splash.classList.add('opacity-0', 'pointer-events-none', 'scale-105');
+      
+      // Tunggu transisi selesai lalu hapus overlay agar tidak memblokir input mouse
+      setTimeout(() => {
+        splash.classList.add('hidden');
+      }, 700);
+    }
+
+    // SISTEM TAB NAVIGASI
+    function switchTab(tabId) {
+      playSound('click');
+      // Sembunyikan semua tab content
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.add('hidden');
+      });
+      // Hilangkan gaya aktif dari tombol navigasi
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-md', 'shadow-indigo-900/30');
+        btn.classList.add('text-slate-400', 'hover:bg-slate-800');
+      });
+
+      // Tampilkan tab target
+      document.getElementById('content-' + tabId).classList.remove('hidden');
+      // Jadikan tombol aktif
+      const activeBtn = document.getElementById('tab-' + tabId);
+      activeBtn.classList.remove('text-slate-400', 'hover:bg-slate-800');
+      activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-md', 'shadow-indigo-900/30');
+
+      // Khusus jika berpindah ke simulasi, render ulang koneksi untuk update ukuran kanvas
+      if (tabId === 'simulasi') {
+        setTimeout(drawConnections, 50);
+      }
+    }
+
+
+    // LOGIKA SIMULASI SIRKUIT LISTRIK INTERAKTIF
+    let selectedPin = null;
+    let connections = []; // Array of {from: string, to: string}
+    let isSwitchOn = false;
+    let activeScenario = 1;
+
+    // Koordinat terminal relatif dihitung dari kontainer sirkuit
+    const pinCoordinates = {
+      'bat-pos': { x: 0, y: 0 },
+      'bat-neg': { x: 0, y: 0 },
+      'sw-a': { x: 0, y: 0 },
+      'sw-b': { x: 0, y: 0 },
+      'led-pos': { x: 0, y: 0 },
+      'led-neg': { x: 0, y: 0 },
+      'buz-pos': { x: 0, y: 0 },
+      'buz-neg': { x: 0, y: 0 }
+    };
+
+    // Fungsi menghitung ulang posisi koordinat terminal pin untuk menggambar SVG
+    function updatePinCoordinates() {
+      const containerRect = document.getElementById('sirkuit-svg').getBoundingClientRect();
+      for (const pinId in pinCoordinates) {
+        const el = document.getElementById('pin-' + pinId);
+        if (el) {
+          const rect = el.getBoundingClientRect();
+          pinCoordinates[pinId] = {
+            x: (rect.left + rect.width / 2) - containerRect.left,
+            y: (rect.top + rect.height / 2) - containerRect.top
+          };
+        }
+      }
+    }
+
+    // Memilih pin terminal
+    function selectPin(pinId) {
+      playSound('click');
+      if (selectedPin === null) {
+        // Pemilihan pin pertama
+        selectedPin = pinId;
+        document.getElementById('pin-' + pinId).classList.add('ring-4', 'ring-indigo-400');
+        updateCircuitHint(`Terminal ${pinId.toUpperCase()} dipilih. Pilih terminal tujuan untuk memasang kabel.`);
+      } else {
+        // Pemilihan pin kedua (tujuan)
+        if (selectedPin === pinId) {
+          // Klik pin yang sama untuk membatalkan
+          document.getElementById('pin-' + pinId).classList.remove('ring-4', 'ring-indigo-400');
+          selectedPin = null;
+          updateCircuitHint("Pemilihan dibatalkan.");
+          return;
+        }
+
+        // Simpan koneksi jika belum ada
+        const alreadyExists = connections.some(c => 
+          (c.from === selectedPin && c.to === pinId) || (c.from === pinId && c.to === selectedPin)
+        );
+
+        if (!alreadyExists) {
+          connections.push({ from: selectedPin, to: pinId });
+          playSound('success');
+          // Hapus sorotan pin
+          document.getElementById('pin-' + selectedPin).classList.remove('ring-4', 'ring-indigo-400');
+          selectedPin = null;
+          drawConnections();
+          analyzeCircuit();
+        } else {
+          playSound('error');
+          document.getElementById('pin-' + selectedPin).classList.remove('ring-4', 'ring-indigo-400');
+          selectedPin = null;
+          updateCircuitHint("Kabel tersebut sudah terpasang!");
+        }
+      }
+    }
+
+    // Menggambar kabel di sirkuit menggunakan garis SVG
+    function drawConnections() {
+      updatePinCoordinates();
+      const svg = document.getElementById('sirkuit-svg');
+      svg.innerHTML = ''; // Reset isi garis
+
+      connections.forEach(conn => {
+        const fromPos = pinCoordinates[conn.from];
+        const toPos = pinCoordinates[conn.to];
+        if (!fromPos || !toPos) return;
+
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        // Membuat kabel melengkung alami menggunakan Cubic Bezier
+        const midY = (fromPos.y + toPos.y) / 2;
+        const d = `M ${fromPos.x} ${fromPos.y} C ${fromPos.x} ${midY + 30}, ${toPos.x} ${midY - 30}, ${toPos.x} ${toPos.y}`;
+        
+        path.setAttribute("d", d);
+        path.setAttribute("fill", "none");
+        
+        // Atur warna kabel berdasarkan fungsinya agar ber-Abstraksi Bagus
+        let strokeColor = "#a855f7"; // Ungu default
+        if (conn.from.includes('pos') || conn.to.includes('pos')) strokeColor = "#ef4444"; // Merah untuk jalur positif
+        if (conn.from.includes('neg') || conn.to.includes('neg')) strokeColor = "#3b82f6"; // Biru untuk jalur negatif
+        if (conn.from.includes('sw') && conn.to.includes('sw')) strokeColor = "#f59e0b"; // Kuning antar kontrol saklar
+
+        path.setAttribute("stroke", strokeColor);
+        path.setAttribute("stroke-width", "4");
+        path.setAttribute("stroke-linecap", "round");
+        path.setAttribute("class", "transition-all duration-300");
+        svg.appendChild(path);
+      });
+    }
+
+    // Menghapus seluruh kabel sirkuit
+    function clearConnections() {
+      playSound('error');
+      connections = [];
+      if (selectedPin) {
+        document.getElementById('pin-' + selectedPin).classList.remove('ring-4', 'ring-indigo-400');
+        selectedPin = null;
+      }
+      isSwitchOn = false;
+      const lever = document.getElementById('switch-lever');
+      lever.classList.remove('translate-x-[10px]');
+      lever.classList.add('translate-x-[-10px]');
+      lever.querySelector('span').innerText = "OFF";
+      
+      drawConnections();
+      analyzeCircuit();
+    }
+
+    // Toggle status saklar
+    function toggleSwitch() {
+      playSound('switch');
+      isSwitchOn = !isSwitchOn;
+      const lever = document.getElementById('switch-lever');
+      if (isSwitchOn) {
+        lever.classList.remove('translate-x-[-10px]');
+        lever.classList.add('translate-x-[10px]');
+        lever.querySelector('span').innerText = "ON";
+      } else {
+        lever.classList.remove('translate-x-[10px]');
+        lever.classList.add('translate-x-[-10px]');
+        lever.querySelector('span').innerText = "OFF";
+      }
+      analyzeCircuit();
+    }
+
+    // Logika Analisa Aliran Sirkuit (Berpikir Komputasional - Penelusuran Aliran Arus)
+    function analyzeCircuit() {
+      const statusBadge = document.getElementById('circuit-status-badge');
+      const ledBulb = document.getElementById('led-bulb');
+      const ledIcon = document.getElementById('led-icon');
+      const buzzerBody = document.getElementById('buzzer-body');
+      const buzzerIcon = document.getElementById('buzzer-icon');
+      const soundWaves = document.getElementById('sound-waves');
+
+      // Fungsi bantuan memeriksa apakah dua pin terhubung langsung
+      function isConnected(pinA, pinB) {
+        return connections.some(c => 
+          (c.from === pinA && c.to === pinB) || (c.from === pinB && c.to === pinA)
+        );
+      }
+
+      // Memeriksa hubungan singkat (Korsleting)
+      const isShortCircuit = isConnected('bat-pos', 'bat-neg');
+
+      if (isShortCircuit) {
+        statusBadge.className = "px-2.5 py-0.5 rounded text-[10px] font-bold bg-red-900/80 text-red-200 flex items-center gap-1.5 led-glow-red";
+        statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Korsleting!`;
+        updateCircuitHint("Korsleting Terjadi! Kutub (+) terhubung langsung ke (-). Segera klik 'Hapus Kabel'!");
+        ledBulb.className = "w-8 h-8 rounded-full bg-slate-700 border-2 border-slate-600 flex items-center justify-center";
+        ledIcon.className = "w-4 h-4 text-slate-500";
+        buzzerBody.className = "w-8 h-8 rounded-full bg-slate-850 border-2 border-slate-700 flex items-center justify-center relative";
+        buzzerIcon.className = "w-4 h-4 text-slate-500";
+        soundWaves.classList.add('hidden');
+        playSound('error');
+        return;
+      }
+
+      // Verifikasi Rangkaian Senter Sederhana (LED Terintegrasi)
+      const hasSwitchToLedPos = isConnected('sw-b', 'led-pos') || isConnected('sw-a', 'led-pos');
+      const hasSwitchToBatPos = isConnected('sw-a', 'bat-pos') || isConnected('sw-b', 'bat-pos');
+      const hasLedNegToBatNeg = isConnected('led-neg', 'bat-neg');
+      
+      const isLedCircuitComplete = isSwitchOn && hasSwitchToBatPos && hasSwitchToLedPos && hasLedNegToBatNeg;
+
+      // Verifikasi Rangkaian Alarm Aktif (Buzzer Terintegrasi)
+      const hasSwitchToBuzPos = isConnected('sw-b', 'buz-pos') || isConnected('sw-a', 'buz-pos');
+      const hasBuzNegToBatNeg = isConnected('buz-neg', 'bat-neg');
+
+      const isBuzzerCircuitComplete = isSwitchOn && hasSwitchToBatPos && hasSwitchToBuzPos && hasBuzNegToBatNeg;
+
+      // Animasi lampu LED berdasarkan kelayakan daya sirkuit
+      if (isLedCircuitComplete) {
+        ledBulb.className = "w-8 h-8 rounded-full bg-yellow-500 border-2 border-yellow-300 flex items-center justify-center led-glow-yellow";
+        ledIcon.className = "w-4 h-4 text-yellow-100";
+      } else {
+        ledBulb.className = "w-8 h-8 rounded-full bg-slate-700 border-2 border-slate-600 flex items-center justify-center";
+        ledIcon.className = "w-4 h-4 text-slate-500";
+      }
+
+      // Efek Buzzer menyala
+      if (isBuzzerCircuitComplete) {
+        buzzerBody.className = "w-8 h-8 rounded-full bg-red-600 border-2 border-red-400 flex items-center justify-center relative led-glow-red";
+        buzzerIcon.className = "w-4 h-4 text-white";
+        soundWaves.classList.remove('hidden');
+        playSound('buzzer');
+      } else {
+        buzzerBody.className = "w-8 h-8 rounded-full bg-slate-850 border-2 border-slate-700 flex items-center justify-center relative";
+        buzzerIcon.className = "w-4 h-4 text-slate-500";
+        soundWaves.classList.add('hidden');
+      }
+
+      // Output Status Keadaan
+      if (isLedCircuitComplete && isBuzzerCircuitComplete) {
+        statusBadge.className = "px-2.5 py-0.5 rounded text-[10px] font-bold bg-emerald-900/80 text-emerald-200 flex items-center gap-1.5 led-glow-green";
+        statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>Sistem Terintegrasi Aktif`;
+        updateCircuitHint("Luar biasa! Lampu LED dan alarm berhasil menyala bersamaan.");
+        checkScenarioCompletion(3);
+      } else if (isLedCircuitComplete) {
+        statusBadge.className = "px-2.5 py-0.5 rounded text-[10px] font-bold bg-amber-900/80 text-amber-200 flex items-center gap-1.5 led-glow-yellow";
+        statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>LED Menyala`;
+        updateCircuitHint("Keren! Aliran listrik menyalakan LED. Cobalah menguji sensor alarm jika ingin.");
+        checkScenarioCompletion(1);
+      } else if (isBuzzerCircuitComplete) {
+        statusBadge.className = "px-2.5 py-0.5 rounded text-[10px] font-bold bg-amber-900/80 text-amber-200 flex items-center gap-1.5 led-glow-red";
+        statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>Alarm Bunyi`;
+        updateCircuitHint("Sempurna! Alarm buzzer menyala. Perhatikan integrasi selanjutnya.");
+        checkScenarioCompletion(2);
+      } else if (connections.length > 0) {
+        statusBadge.className = "px-2.5 py-0.5 rounded text-[10px] font-bold bg-indigo-950 text-indigo-400 flex items-center gap-1.5";
+        statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>Rangkaian Terpasang`;
+        updateCircuitHint("Sirkuit terpasang. Klik Saklar (ON/OFF) untuk menguji aliran energi.");
+      } else {
+        statusBadge.className = "px-2.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-400 flex items-center gap-1.5";
+        statusBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>Kosong`;
+        updateCircuitHint("Sambungkan terminal hijau untuk membentuk rangkaian listrik.");
+      }
+    }
+
+    function updateCircuitHint(msg) {
+      document.getElementById('circuit-hint').innerText = msg;
+    }
+
+    // Manajemen Pemilihan Misi Skenario
+    function loadScenario(num) {
+      playSound('click');
+      activeScenario = num;
+      
+      // Update styling tombol misi
+      document.querySelectorAll('.scen-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-950/40', 'border-indigo-900/50', 'text-indigo-200');
+        btn.classList.add('bg-slate-800/40', 'border-slate-800', 'text-slate-400');
+        // Update nomor sirkuit
+        const labelNum = btn.querySelector('div:first-child');
+        labelNum.classList.remove('bg-indigo-900', 'text-indigo-300');
+        labelNum.classList.add('bg-slate-700', 'text-slate-400');
+      });
+
+      const activeBtn = document.getElementById('scen-btn-' + num);
+      activeBtn.classList.remove('bg-slate-800/40', 'border-slate-800', 'text-slate-400');
+      activeBtn.classList.add('bg-indigo-950/40', 'border-indigo-900/50', 'text-indigo-200');
+      
+      const labelNum = activeBtn.querySelector('div:first-child');
+      labelNum.classList.remove('bg-slate-700', 'text-slate-400');
+      labelNum.classList.add('bg-indigo-900', 'text-indigo-300');
+
+      // Update Panduan Instruksi Berpikir Komputasional
+      const ctGuide = document.getElementById('ct-guide-box');
+      if (num === 1) {
+        ctGuide.innerHTML = "<strong>Misi 1: Senter Sederhana</strong><br>1. Sambungkan <strong>Bat(+) &rarr; Saklar Kiri</strong>.<br>2. Sambungkan <strong>Saklar Kanan &rarr; Anoda LED(+)</strong>.<br>3. Sambungkan <strong>Katoda LED(-) &rarr; Bat(-)</strong>.<br>4. Nyalakan Saklar.";
+      } else if (num === 2) {
+        ctGuide.innerHTML = "<strong>Misi 2: Alarm Aktif</strong><br>1. Hubungkan <strong>Bat(+) &rarr; Saklar Kiri</strong>.<br>2. Hubungkan <strong>Saklar Kanan &rarr; Positif Buzzer(+)</strong>.<br>3. Hubungkan <strong>Negatif Buzzer(-) &rarr; Bat(-)</strong>.<br>4. Nyalakan Saklar.";
+      } else if (num === 3) {
+        ctGuide.innerHTML = "<strong>Misi 3: Sistem Terintegrasi</strong><br>Rancang agar saklar mengendalikan LED <strong>dan</strong> Buzzer secara paralel. Hubungkan kutub positif baterai ke saklar, keluaran saklar ke masing-masing kaki positif beban, lalu pasang jalur balik negatif ke baterai.";
+      }
+    }
+
+    function checkScenarioCompletion(id) {
+      if (activeScenario === id) {
+        const hintBox = document.getElementById('circuit-hint');
+        hintBox.innerHTML = `✨ <strong>Misi ${id} Berhasil Diselesaikan!</strong> Anda berpikir logis layaknya robotis!`;
+      }
+    }
+
+
+    // EVALUASI KUIS LKPD INTERAKTIF
+    function evaluateLKPD(e) {
+      e.preventDefault();
+      playSound('click');
+      
+      const form = document.getElementById('lkpd-form');
+      const q1 = form.elements['q1'].value;
+      const q2 = form.elements['q2'].value;
+      const q3 = form.elements['q3'].value;
+
+      if (!q1 || !q2 || !q3) {
+        playSound('error');
+        showLKPDResult("Mohon isi semua pertanyaan kuis terlebih dahulu!", "bg-red-950 text-red-400 border border-red-900/50");
+        return;
+      }
+
+      let score = 0;
+      if (q1 === 'B') score += 33.33; // Abstraksi
+      if (q2 === 'C') score += 33.33; // Korsleting
+      if (q3 === 'A') score += 33.34; // Pemasangan senter
+
+      const finalScore = Math.round(score);
+
+      if (finalScore >= 70) {
+        playSound('success');
+        showLKPDResult(`Selamat! Anda mendapatkan nilai <strong>${finalScore}/100</strong>. Keterampilan Berpikir Komputasional Anda sangat hebat! 🎉`, "bg-emerald-950 text-emerald-400 border border-emerald-900/50");
+      } else {
+        playSound('error');
+        showLKPDResult(`Nilai Anda: <strong>${finalScore}/100</strong>. Jangan berkecil hati, baca kembali Tab Teori & coba reset simulasi untuk berlatih lagi!`, "bg-amber-950 text-amber-400 border border-amber-900/50");
+      }
+    }
+
+    function showLKPDResult(msg, classes) {
+      const resultBox = document.getElementById('lkpd-result');
+      resultBox.className = `text-xs font-bold px-4 py-2 rounded-lg ${classes}`;
+      resultBox.innerHTML = msg;
+      resultBox.classList.remove('hidden');
+    }
+
+
+    // GLOBAL RESET
+    function resetApp() {
+      playSound('error');
+      
+      // Reset simulasi sirkuit
+      connections = [];
+      if (selectedPin) {
+        document.getElementById('pin-' + selectedPin).classList.remove('ring-4', 'ring-indigo-400');
+        selectedPin = null;
+      }
+      isSwitchOn = false;
+      const lever = document.getElementById('switch-lever');
+      lever.classList.remove('translate-x-[10px]');
+      lever.classList.add('translate-x-[-10px]');
+      lever.querySelector('span').innerText = "OFF";
+      
+      drawConnections();
+      analyzeCircuit();
+
+      // Reset Form LKPD
+      const form = document.getElementById('lkpd-form');
+      form.reset();
+      const resultBox = document.getElementById('lkpd-result');
+      resultBox.classList.add('hidden');
+      resultBox.innerHTML = '';
+
+      // Muat ulang misi pertama
+      loadScenario(1);
+    }
+
+    // RESPONSIVE RESIZE CANVAS SVG
+    window.addEventListener('resize', () => {
+      drawConnections();
+    });
+
+    // STARTUP LOAD
+    window.onload = function() {
+      // Aktifkan Lucide Icons
+      lucide.createIcons();
+      
+      // Pilih tab teori secara default
+      switchTab('teori');
+      
+      // Atur skenario awal
+      loadScenario(1);
+
+      // Jalankan animasi splash loading
+      runSplashLoader();
+    }
+  </script>
+</body>
+</html>
